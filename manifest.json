@@ -1,0 +1,11 @@
+{
+  "vendor": "experimentality",
+  "name": "training-checkout",
+  "version": "0.0.1",
+  "title": "VTEX IO Training - Checkout scripts",
+  "description": "Session 6 example: checkout6-custom.js/css with a customData field and scripts that react to orderForm changes.",
+  "builders": {
+    "checkout-ui-custom": "0.x"
+  },
+  "$schema": "https://raw.githubusercontent.com/vtex/node-vtex-api/master/gen/manifest.schema"
+}
