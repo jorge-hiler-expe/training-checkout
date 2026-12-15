@@ -23,3 +23,9 @@ see `postman/` in the project root.
 
 Link it in a development workspace, never in master, and open `/checkout/#/cart`
 with items in the cart.
+
+## Workshop S7: gift form (example 8)
+
+Starting point for the session 7 workshop (block 4): look for `WORKSHOP · Bloque 4`
+at the end of `checkout6-custom.js` and `checkout6-custom.css`. Example 8 needs the
+`sirena-gift` app in the orderForm configuration of the account (the instructor sets it up).

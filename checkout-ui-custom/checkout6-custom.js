@@ -259,3 +259,21 @@ window.trainingCheckout = (function () {
     }
   })
 })()
+
+/* ------------------------------------------------------------------ */
+/* 8. Gift form saved in customData (sirena-gift)                     */
+/* ------------------------------------------------------------------ */
+// WORKSHOP · Bloque 4: example 8, giftForm, in its own IIFE.
+// App sirena-gift, fields isGift, recipientName, recipientEmail, giftMessage
+// (all strings). Plain JavaScript, no bundler.
+;(function giftForm() {
+  // TODO (WORKSHOP · Bloque 4)
+  // - Once, when the DOM is ready: the delegated events of the form.
+  // - orderFormUpdated.vtex, handler 1: draw (or insert again) the
+  //   "Es para regalo" form on the cart step (#/cart).
+  // - orderFormUpdated.vtex, handler 2: copy the gift mode of the store
+  //   (localStorage sirena.giftMode) to the cart if it has no isGift yet,
+  //   ignoring the echo of its own write.
+  // - checkoutRequestBegin.vtex / checkoutRequestEnd.vtex: loading state.
+  // - hashchange: draw the form again when the shopper is back on #/cart.
+})()
