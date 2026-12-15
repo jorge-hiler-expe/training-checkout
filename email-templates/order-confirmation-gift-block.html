@@ -1,0 +1,35 @@
+<!--
+  WORKSHOP · Bloque 5 · Reference only: this file is not uploaded anywhere.
+
+  Message Center template "Order confirmation" (key vtexcommerce-new-order).
+  Paste this block into the HTML of the template, after the greeting and before
+  the product details. The template data is the order (Get Order API), where the
+  customData comes as customData.customApps[], each app with id, major and fields.
+
+  Before editing the account template:
+  1. Save a copy of its current HTML (backup to roll back).
+  2. Try the block first in a new template (for example sirena-gift-preview),
+     with the JSON of a test order with a gift in "JSON Data".
+  3. Edit the real template only in QA or in the demo account.
+
+  Rules:
+  - {{ }} escapes HTML: the gift message is written by the shopper. Never {{{ }}}.
+  - customData stores strings: compare isGift with 'true'.
+  - Do not use customApps[0]: the order of the apps is not guaranteed.
+  - Inline styles only: email clients ignore the CSS of the <head>.
+-->
+<!-- WORKSHOP · Sirena: gift block (customData app sirena-gift) -->
+{{#each customData.customApps}}
+  {{#eq id 'sirena-gift'}}
+    {{#eq fields.isGift 'true'}}
+      <div style="margin: 16px 0; padding: 12px 16px; border: 1px dashed #0bbef0; border-radius: 6px; font-family: Arial, sans-serif;">
+        <p style="margin: 0 0 8px; font-weight: bold;">Este pedido es un regalo para {{fields.recipientName}}</p>
+        {{#if fields.giftMessage}}
+          <p style="margin: 0 0 4px;">Tu dedicatoria:</p>
+          <blockquote style="margin: 0; padding: 8px 16px; border-left: 4px solid #0bbef0;">{{fields.giftMessage}}</blockquote>
+        {{/if}}
+      </div>
+    {{/eq}}
+  {{/eq}}
+{{/each}}
+<!-- /WORKSHOP · Sirena: gift block -->

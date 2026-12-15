@@ -267,13 +267,165 @@ window.trainingCheckout = (function () {
 // App sirena-gift, fields isGift, recipientName, recipientEmail, giftMessage
 // (all strings). Plain JavaScript, no bundler.
 ;(function giftForm() {
-  // TODO (WORKSHOP · Bloque 4)
-  // - Once, when the DOM is ready: the delegated events of the form.
-  // - orderFormUpdated.vtex, handler 1: draw (or insert again) the
-  //   "Es para regalo" form on the cart step (#/cart).
-  // - orderFormUpdated.vtex, handler 2: copy the gift mode of the store
-  //   (localStorage sirena.giftMode) to the cart if it has no isGift yet,
-  //   ignoring the echo of its own write.
-  // - checkoutRequestBegin.vtex / checkoutRequestEnd.vtex: loading state.
-  // - hashchange: draw the form again when the shopper is back on #/cart.
+  var APP_ID = 'sirena-gift'
+  var MAX_NAME = 60
+  var MAX_EMAIL = 120
+  var MAX_MESSAGE = 200
+  var EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  var STORE_GIFT_KEY = 'sirena.giftMode' // written by GiftProvider in the store (same domain)
+
+  // Safe read: the cart may not have customData yet
+  function getGiftFields(orderForm) {
+    try {
+      var app = orderForm.customData.customApps.find(function isGiftApp(a) {
+        return a.id === APP_ID
+      })
+      return (app && app.fields) || {}
+    } catch (e) {
+      return {}
+    }
+  }
+
+  // localStorage can throw (blocked storage): treat it as "no gift mode"
+  function isStoreGiftMode() {
+    try {
+      return window.localStorage.getItem(STORE_GIFT_KEY) === 'true'
+    } catch (e) {
+      return false
+    }
+  }
+
+  // Writing to the orderForm fires orderFormUpdated.vtex again: ignore our own echo once
+  function createEchoGuard() {
+    var ignoreNext = false
+    return {
+      arm: function arm() {
+        ignoreNext = true
+      },
+      consume: function consume() {
+        var was = ignoreNext
+        ignoreNext = false
+        return was
+      },
+    }
+  }
+
+  var echo = createEchoGuard()
+
+  function isCartStep() {
+    return window.location.hash.indexOf('#/cart') === 0
+  }
+
+  // Knockout re-renders the cart: insert the form again if it is gone
+  function render(orderForm) {
+    var $holder = $('.cart-template .summary-template-holder').first()
+    if (!$holder.length) return
+
+    var $box = $('.sirena-gift')
+    if (!$box.length) {
+      $box = $(
+        '<div class="sirena-gift">' +
+          '<label class="sirena-gift__check"><input type="checkbox" id="sirena-gift-check"> Es para regalo</label>' +
+          '<div class="sirena-gift__fields">' +
+          '<input id="sirena-gift-name" maxlength="' + MAX_NAME + '" placeholder="Nombre de quien lo recibe">' +
+          '<input id="sirena-gift-email" type="email" maxlength="' + MAX_EMAIL + '" placeholder="Correo de quien lo recibe">' +
+          '<textarea id="sirena-gift-message" maxlength="' + MAX_MESSAGE + '" placeholder="Tu dedicatoria (opcional)"></textarea>' +
+          '<button type="button" id="sirena-gift-save">Guardar regalo</button>' +
+          '<p class="sirena-gift__status"></p>' +
+          '</div>' +
+          '</div>'
+      )
+      $holder.append($box)
+    }
+
+    // Restore the saved values (.val() never parses HTML), but never
+    // overwrite what the shopper is typing
+    if (!$box.find(':focus').length) {
+      var fields = getGiftFields(orderForm)
+      $('#sirena-gift-check').prop('checked', fields.isGift === 'true')
+      $('#sirena-gift-name').val(fields.recipientName || '')
+      $('#sirena-gift-email').val(fields.recipientEmail || '')
+      $('#sirena-gift-message').val(fields.giftMessage || '')
+    }
+    $box.toggleClass('is-open', $('#sirena-gift-check').is(':checked'))
+  }
+
+  function saveGift() {
+    var $status = $('.sirena-gift__status')
+    var values = {
+      isGift: 'true',
+      recipientName: $.trim($('#sirena-gift-name').val()).slice(0, MAX_NAME),
+      recipientEmail: $.trim($('#sirena-gift-email').val()).slice(0, MAX_EMAIL),
+      giftMessage: $.trim($('#sirena-gift-message').val()).slice(0, MAX_MESSAGE),
+    }
+
+    // Validate before sending: nothing goes out with invalid data
+    if (!values.recipientName || !EMAIL_PATTERN.test(values.recipientEmail)) {
+      $status.text('Revisa el nombre y el correo de quien recibe el regalo.')
+      return
+    }
+
+    $status.text('Guardando…')
+    // Set multiple custom field values: the four fields in one request
+    $.ajax({
+      url:
+        '/api/checkout/pub/orderForm/' +
+        window.vtexjs.checkout.orderFormId +
+        '/customData/' +
+        APP_ID,
+      type: 'PUT',
+      contentType: 'application/json',
+      data: JSON.stringify(values),
+    })
+      .done(function onSaved() {
+        $status.text('Listo: la dedicatoria aparecerá en tu correo de confirmación.')
+        window.vtexjs.checkout.getOrderForm() // refresh the UI and fire orderFormUpdated.vtex
+      })
+      .fail(function onSaveFailed(xhr) {
+        // CHK0090 / CHK0091: sirena-gift or a field is missing in the orderForm configuration
+        console.error('[sirena-gift] save failed', xhr.status)
+        $status.text('No se pudo guardar. Intenta de nuevo.')
+      })
+  }
+
+  // 1. Once, when the DOM is ready: delegated events (the form is created and destroyed)
+  $(function onDomReady() {
+    // Unchecked: one field, with the vtex.js helper seen in S6
+    $(document).on('change', '#sirena-gift-check', function onGiftCheckChange() {
+      $('.sirena-gift').toggleClass('is-open', this.checked)
+      if (!this.checked) {
+        window.vtexjs.checkout.setCustomData({ app: APP_ID, field: 'isGift', value: 'false' })
+      }
+    })
+    // Saved: all the fields in one request
+    $(document).on('click', '#sirena-gift-save', saveGift)
+  })
+
+  // 2a. Every orderForm change · handler 1: draw the form on the cart step
+  $(window).on('orderFormUpdated.vtex', function renderGiftForm(_evt, orderForm) {
+    if (isCartStep()) render(orderForm)
+  })
+
+  // 2b. Every orderForm change · handler 2: the store activated the gift mode before the cart existed
+  $(window).on('orderFormUpdated.vtex', function copyStoreGiftMode(_evt, orderForm) {
+    if (echo.consume()) return // our own update coming back
+    var isGift = getGiftFields(orderForm).isGift
+    if (isGift === 'true' || isGift === 'false') return // already decided (store or cart)
+    if (!isStoreGiftMode()) return
+    echo.arm() // before writing
+    window.vtexjs.checkout.setCustomData({ app: APP_ID, field: 'isGift', value: 'true' })
+  })
+
+  // 3. Loading state while the checkout talks to the API
+  $(window).on('checkoutRequestBegin.vtex', function onRequestBegin() {
+    $('.sirena-gift').addClass('is-busy')
+  })
+  $(window).on('checkoutRequestEnd.vtex', function onRequestEnd() {
+    $('.sirena-gift').removeClass('is-busy')
+  })
+
+  // 4. Back to the cart step without an orderForm change
+  $(window).on('hashchange', function onHashChange() {
+    if (isCartStep() && window.vtexjs.checkout.orderForm) render(window.vtexjs.checkout.orderForm)
+  })
 })()

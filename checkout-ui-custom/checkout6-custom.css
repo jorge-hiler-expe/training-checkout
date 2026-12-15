@@ -96,5 +96,45 @@ body.training-step-cart .training-help-banner {
 }
 
 /* 8. Gift form */
-/* WORKSHOP · Bloque 4: styles for .sirena-gift (is-open shows the fields,
-   is-busy dims the form while a request is running). */
+/* WORKSHOP · Bloque 4: is-open shows the fields, is-busy dims the form */
+.sirena-gift {
+  margin-top: 16px;
+  padding: 12px;
+  border: 1px dashed #0bbef0;
+  border-radius: 6px;
+}
+.sirena-gift__check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.sirena-gift__fields {
+  display: none;
+  margin-top: 8px;
+}
+.sirena-gift.is-open .sirena-gift__fields {
+  display: grid;
+  gap: 8px;
+}
+.sirena-gift__fields input,
+.sirena-gift__fields textarea {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #c4c4c4;
+  border-radius: 4px;
+  box-sizing: border-box;
+}
+.sirena-gift__fields textarea {
+  min-height: 60px;
+}
+.sirena-gift.is-busy {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.sirena-gift__status {
+  margin: 0;
+  font-size: 12px;
+  color: #066984;
+}
