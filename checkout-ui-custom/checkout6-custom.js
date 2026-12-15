@@ -399,6 +399,9 @@ window.trainingCheckout = (function () {
     })
     // Saved: all the fields in one request
     $(document).on('click', '#sirena-gift-save', saveGift)
+    // The first orderForm the checkout loads comes with customData: null.
+    // Ask for it once: vtex.js fires orderFormUpdated.vtex with customData filled
+    window.vtexjs.checkout.getOrderForm()
   })
 
   // 2a. Every orderForm change · handler 1: draw the form on the cart step
