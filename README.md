@@ -1,41 +1,45 @@
-# training-checkout (session 6)
+# training-checkout (session 7 workshop)
 
 Checkout customization as code: an IO app with the `checkout-ui-custom` builder.
+It holds only the code of the session 7 workshop: the "Es para regalo" form in the cart.
 
 ```
 checkout-ui-custom/
 ├── checkout6-custom.js    Served at /files/checkout6-custom.js
 └── checkout6-custom.css   Served at /files/checkout6-custom.css
+email-templates/
+└── order-confirmation-gift-block.html   Message Center block (reference only)
 ```
 
-Examples in `checkout6-custom.js`, each one an isolated IIFE:
+## Gift form
 
-1. Log the step changes (`hashchange`).
-2. Show a banner only in the cart (body class per step + CSS).
-3. Free shipping progress (`orderFormUpdated.vtex`).
-4. Minimum order value warning.
-5. "Updating cart" indicator (`checkoutRequestBegin.vtex` / `checkoutRequestEnd.vtex`).
-6. Custom field `deliveryNote` saved in `customData` with `vtexjs.checkout.setCustomData`.
-7. Knockout: subscribe to an observable of the profile form (not an official API).
-8. Gift form ("Es para regalo") saved in the `customData` of the `sirena-gift` app (session 7).
+`giftForm` in `checkout6-custom.js`, in its own IIFE (plain JavaScript, no bundler):
 
-Example 6 needs the `sirena-training` app in the orderForm configuration first:
-see `postman/` in the project root.
+- Draws the "Es para regalo" form on the cart step (`#/cart`) on every `orderFormUpdated.vtex`,
+  and again when Knockout re-renders the cart or the shopper comes back to `#/cart`.
+- Restores the saved values, but never overwrites what the shopper is typing or has not saved.
+- Saves `isGift`, `recipientName`, `recipientEmail` and `giftMessage` in one request
+  (`PUT /api/checkout/pub/orderForm/{orderFormId}/customData/sirena-gift`), after validating
+  the name and the email. Unchecking saves `isGift: "false"` with `vtexjs.checkout.setCustomData`.
+- If the store activated the gift mode (`localStorage` `sirena.giftMode`) and the cart has no
+  `isGift` yet, copies it once, after the full orderForm (with `customData`) has loaded, and
+  ignores the echo of its own write.
+- Busy state with `checkoutRequestBegin.vtex` / `checkoutRequestEnd.vtex`.
+
+It needs the `sirena-gift` app (`major: 1`, fields `isGift`, `recipientName`, `recipientEmail`,
+`giftMessage`) in the orderForm configuration of the account (the instructor sets it up).
+
+## Try it
 
 Link it in a development workspace, never in master, and open `/checkout/#/cart`
-with items in the cart.
+with items in the cart. In the browser console:
 
-## Workshop S7: gift form (example 8)
+```js
+vtexjs.checkout.orderForm.customData
+```
 
-Starting point for the session 7 workshop (block 4): look for `WORKSHOP · Bloque 4`
-at the end of `checkout6-custom.js` and `checkout6-custom.css`. Example 8 needs the
-`sirena-gift` app in the orderForm configuration of the account (the instructor sets it up).
+## Confirmation email
 
-### Solution (branch `s7-solution`)
-
-- Example 8 at the end of `checkout6-custom.js` and its styles in `checkout6-custom.css`.
-  It needs the `sirena-gift` app (fields `isGift`, `recipientName`, `recipientEmail`,
-  `giftMessage`) in the orderForm configuration of the account.
-- `email-templates/order-confirmation-gift-block.html`: the Handlebars block for the
-  "Order confirmation" template (`vtexcommerce-new-order`) of Message Center. Reference
-  only: it is pasted by hand in the account template, nothing uploads it.
+`email-templates/order-confirmation-gift-block.html` is the Handlebars block for the
+"Order confirmation" template (`vtexcommerce-new-order`) of Message Center. Reference only:
+it is pasted by hand in the account template, nothing uploads it.
