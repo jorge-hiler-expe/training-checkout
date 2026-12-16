@@ -3,8 +3,9 @@
 
   Message Center template "Order confirmation" (key vtexcommerce-new-order).
   Paste this block into the HTML of the template, after the greeting and before
-  the product details. The template data is the order (Get Order API), where the
-  customData comes as customData.customApps[], each app with id, major and fields.
+  the product details. The template data is { "orders": [ ... ] } (Get Order API
+  inside an orders array): the first order is orders.0, and its customData comes as
+  orders.0.customData.customApps[], each app with id, major and fields.
 
   Before editing the account template:
   1. Save a copy of its current HTML (backup to roll back).
@@ -17,9 +18,11 @@
   - customData stores strings: compare isGift with 'true'.
   - Do not use customApps[0]: the order of the apps is not guaranteed.
   - Inline styles only: email clients ignore the CSS of the <head>.
+  - If the template is built with tables (<tr><td> rows), wrap the <div> in its own
+    <tr><td>…</td></tr> row inside the #eq blocks, as the other sections do.
 -->
 <!-- WORKSHOP · Sirena: gift block (customData app sirena-gift) -->
-{{#each customData.customApps}}
+{{#each orders.0.customData.customApps}}
   {{#eq id 'sirena-gift'}}
     {{#eq fields.isGift 'true'}}
       <div style="margin: 16px 0; padding: 12px 16px; border: 1px dashed #0bbef0; border-radius: 6px; font-family: Arial, sans-serif;">
